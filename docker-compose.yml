@@ -1,0 +1,68 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ai-chatbot-api
+    ports:
+      - "8000:8000"
+    environment:
+      APP_NAME: ${APP_NAME:-AI Chatbot API}
+      APP_ENV: ${APP_ENV:-development}
+      DEBUG: ${DEBUG:-false}
+      API_V1_PREFIX: ${API_V1_PREFIX:-/api/v1}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      DATABASE_URL: ${DATABASE_URL:-sqlite+aiosqlite:////app/data/chatbot.db}
+      AI_PROVIDER: ${AI_PROVIDER:-mock}
+      AI_BASE_URL: ${AI_BASE_URL:-https://api.openai.com/v1}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-}
+      AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-30}
+      SYSTEM_PROMPT: ${SYSTEM_PROMPT:-You are a helpful, clear, and accurate AI assistant.}
+      ALLOW_SYSTEM_PROMPT_OVERRIDE: ${ALLOW_SYSTEM_PROMPT_OVERRIDE:-false}
+      MAX_MESSAGE_CHARS: ${MAX_MESSAGE_CHARS:-10000}
+      MAX_CONTEXT_MESSAGES: ${MAX_CONTEXT_MESSAGES:-20}
+      MAX_CONVERSATION_TITLE_CHARS: ${MAX_CONVERSATION_TITLE_CHARS:-120}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - sqlite_data:/app/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
+
+  # Optional PostgreSQL service for local parity testing.
+  # To use it:
+  # 1. Install `asyncpg` in your image (uncomment in requirements.txt and rebuild).
+  # 2. Set DATABASE_URL=postgresql+asyncpg://chatbot:chatbot@db:5432/chatbot
+  # 3. Uncomment the `db` service and `postgres_data` volume below, and run
+  #    `docker compose up --build`.
+  #
+  # db:
+  #   image: postgres:16-alpine
+  #   container_name: ai-chatbot-db
+  #   environment:
+  #     POSTGRES_DB: chatbot
+  #     POSTGRES_USER: chatbot
+  #     POSTGRES_PASSWORD: change-me-in-local-env
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "pg_isready -U chatbot -d chatbot"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+  #   restart: unless-stopped
+
+volumes:
+  sqlite_data:
+  # postgres_data:
